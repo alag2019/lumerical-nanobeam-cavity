@@ -1,0 +1,4 @@
+p = struct('a',1,'r',0.28,'a0',0.865,'r0',0.22,'L',0.4,'nT',4,'nM',17); h = nanobeam_holes(p); x = h.x(22:end); assert(numel(h.x) == 42 && max(abs(h.x+fliplr(h.x))) < 1e-12 && isequal(h.r,fliplr(h.r)),'symmetry');
+assert(abs(x(1)-0.42) < 1e-12 && abs(x(2)-x(1)-0.865) < 1e-12 && abs(x(3)-x(2)-0.91) < 1e-12 && all(abs(diff(x(4:end))-1) < 1e-12),'periods'); assert(max(abs(h.r(22:26)-[0.22 0.235 0.25 0.265 0.28])) < 1e-12,'radii');
+d = tempname; mkdir(d); Q = struct('Q',[10 500 3],'lambda',[1 2 3]); pf = struct('purcell',[1 7]); Lcav = 0.1; save(fullfile(d,'nanobeam_1_Q.mat'),'Q','pf','Lcav'); t = collect_results(d); rmdir(d,'s'); assert(t.Q == 500 && t.wavelength_m == 2 && t.purcell == 7,'collector');
+s = fileread('run_cavity_sweep.lsf'); assert(sum(s == '(') == sum(s == ')') && sum(s == '{') == sum(s == '}'),'script brackets'); disp('PASS lumerical-nanobeam-cavity');

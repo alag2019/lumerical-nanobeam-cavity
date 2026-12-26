@@ -1,0 +1,28 @@
+# Lumerical FDTD: Q and Purcell factor of a SiN nanobeam cavity versus cavity length.
+# Run from an open FDTD window: File > Run script.
+clear; newproject;
+a = 250e-9;  width = 1.2*a;  thick = 0.8*a;  ncore = 2.0;  nback = 1.0;       # beam
+a0 = 0.865*a;  r0 = 0.22*a;  r = 0.28*a;  nT = 4;  nM = 17;                   # taper and mirror
+La = (0.22:0.02:0.52)*a;                                                       # cavity length
+lam_c = 0.638e-6;  dlam = 0.01e-6;  sim_time = 2000e-15;
+for (kk = 1:length(La)) {
+    switchtolayout; deleteall;  nH = nT+nM;  xp = r0+0.5*La(kk);
+    rt = linspace(r0,r,nT+1);  at = linspace(a0,a,nT);  xh = matrix(nH);  rh = matrix(nH);
+    for (ii = 1:nH) {
+        rad = r;  if (ii <= nT) { rad = rt(ii); }
+        xh(ii) = xp;  rh(ii) = rad;
+        per = a;  if (ii < nT) { per = at(ii); }
+        xp = xp+per;
+    }
+    Lx = 2*(xh(nH)+4*a);  Ly = 6*width;  Lz = 6*thick;
+    addrect; set("name","beam"); set("x",0); set("x span",1.5*Lx); set("y",0); set("y span",width); set("z",0); set("z span",thick); set("index",ncore);
+    for (ii = 1:nH) { for (sg = [-1,1]) {
+        addcircle; set("name","hole"); set("x",sg*xh(ii)); set("y",0); set("z",0); set("radius",rh(ii)); set("z span",thick); set("index",nback);
+    } }
+    addfdtd; set("dimension","3D"); set("background index",nback); set("x",0); set("x span",Lx); set("y",0); set("y span",Ly); set("z",0); set("z span",Lz);
+    set("simulation time",sim_time); set("mesh accuracy",3); set("x min bc","Symmetric"); set("y min bc","Anti-Symmetric"); set("z min bc","Symmetric");
+    adddipole; set("name","dipole"); set("x",0); set("y",0); set("z",0); set("theta",90); set("phi",90); set("center wavelength",lam_c); set("wavelength span",dlam);
+    addobject("Qanalysis"); set("name","Qa"); set("nx",1); set("ny",1); set("nz",1); set("x",20e-9); set("y",20e-9); set("z",20e-9); set("x span",0); set("y span",0); set("z span",0);
+    fn = "nanobeam_"+num2str(kk);  save(fn);  run;  runanalysis("Qa");
+    Q = getresult("Qa","Q");  pf = getresult("dipole","purcell");  Lcav = La(kk);  matlabsave(fn+"_Q",Q,pf,Lcav);
+}

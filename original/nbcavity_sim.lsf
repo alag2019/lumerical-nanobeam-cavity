@@ -1,0 +1,207 @@
+clear;
+deleteall;
+#--------------------------------------------------------------------------
+anom = 250*1e-9;
+#--------------------------------------------------------------------------
+width = 1.2*anom;
+thick = 0.8*anom;
+
+ncore = 2.0;
+nback = 1.0;
+
+a_initial = 0.865*anom;
+a_final = anom;
+r_initial = 0.22*anom;
+r_final = 0.28*anom;
+
+# CLa = [0.26, 0.28, 0.32, 0.36, 0.38, 0.4, 0.42, 0.44, 0.48, 0.5]*anom;
+CLa = [0.22:0.02:0.52]*anom;
+
+##--------------------------------------------------------------------------
+nT = 4;
+nM = 17;
+nH = nT + nM;
+#--------------------------------------------------------------------------
+
+for (kk = 1:1:length(CLa))
+{
+deleteall;
+
+filename = 'basic_cl_'+num2str(kk);
+cavity_length = CLa(kk);
+
+
+dper = (a_final - a_initial)/(nT-1);
+dradius = (r_final - r_initial)/nT;
+
+a0 = 2*r_initial + cavity_length;
+x0 = 0.5*a0;
+
+radius_taper = linspace(r_initial,r_final,nT+1);
+period_taper = linspace(a_initial,a_final,nT);
+
+a = a_final;
+SL = 4*a;
+Ly = 6*width;
+Lz = 6*thick;
+
+L1 = x0;
+for (ii = 1:nT)
+{
+    L1 = L1 + period_taper(ii);
+}
+L1 = L1;
+L2 = L1 + nM*a + SL;
+
+Lx = 2*L2;
+
+#--------------------------------------------------------------------------
+addrect;
+set("name","waveguide");
+set("x",0);
+set("y",0);
+set("z",0);
+set("x span",1.5*Lx);
+set("y span",width);
+set("z span",thick);
+set("index",ncore);
+
+
+addstructuregroup;
+set("name","grating_L");
+set("name","grating_R");
+
+xp = x0;
+for (ii = 1:nH)
+{
+    period = a_final;
+    radius = r_final;
+
+    if (ii <= nT)
+    {
+        radius = radius_taper(ii);
+    }
+
+
+    addcircle;
+    set("x",-1*xp);
+    set("y",0);
+    set("z",0);
+    set("radius",radius);
+    set("z span",thick);
+    set("index",nback);
+    addtogroup("grating_L");
+
+    addcircle;
+    set("x",xp);
+    set("y",0);
+    set("z",0);
+    set("radius",radius);
+    set("z span",thick);
+    set("index",nback);
+    addtogroup("grating_R");
+
+    if ( ii < nH)
+    {
+        period = a_final;
+        if (ii < nT)
+        {
+            period = period_taper(ii);
+        }
+        xp = xp + period;
+    }
+
+}
+
+select("grating_L");
+set("x",0);
+set("y",0);
+set("z",0);
+select("grating_R");
+set("x",0);
+set("y",0);
+set("z",0);
+#--------------------------------------------------------------------------
+addfdtd;
+set("dimension","3D");
+set("background index",nback);
+set("x",0);
+set("y",0);
+set("z",0);
+set("x span",Lx);
+set("y span",Ly);
+set("z span",Lz);
+set("simulation time",2000e-15);
+set("x min bc","symmetric");
+set("y min bc","anti-symmetric");
+set("z min bc","symmetric");
+set("mesh accuracy",3);
+
+adddipole;
+set("name","dipole_source");
+set("x",0);
+set("y",0);
+set("z",0);
+set("theta",90);
+set("phi",90);
+set("center wavelength",0.638*1e-6);
+set("wavelength span",0.01*1e-6);
+
+addobject("Qanalysis");
+set("name","Qanalysis1");
+set("nx",1);
+set("ny",1);
+set("nz",1);
+set("x",0.02*1e-6);
+set("y",0.02*1e-6);
+set("z",0.02*1e-6);
+set("x span",0);
+set("y span",0);
+set("z span",0);
+
+
+#addobject("Qanalysis");
+#set("name","Qanalysis2");
+#set("nx",1);
+#set("ny",1);
+#set("nz",1);
+#set("x",0.05*1e-6);
+#set("y",0.05*1e-6);
+#set("z",0.05*1e-6);
+#set("x span",0);
+#set("y span",0);
+#set("z span",0);
+
+#addobject("Qanalysis");
+#set("name","Qanalysis3");
+#set("nx",1);
+#set("ny",1);
+#set("nz",1);
+#set("x",0);
+#set("y",0);
+#set("z",0);
+#set("x span",0);
+#set("y span",0);
+#set("z span",0);
+
+#--------------------------------------------------------------------------
+save(filename);
+#--------------------------------------------------------------------------
+run;
+#----------------------------------------
+Q_res1 = getresult("Qanalysis1","Q");
+pf = getresult("dipole_source","purcell");
+output_filename = 'sdpn/dpn_Q_pf_a'+num2str(kk);
+matlabsave(output_filename,Q_res1, pf);
+closeall;
+#----------------------------------------
+save(filename);
+switchtolayout;
+save(filename);
+
+
+}
+
+
+
+

@@ -1,0 +1,3 @@
+% Draw the hole pattern and write it to a csv file (no Lumerical needed).
+clear; close all; a = 250; p = struct('a',a,'r',0.28*a,'a0',0.865*a,'r0',0.22*a,'L',0.4*a,'nT',4,'nM',17); h = nanobeam_holes(p); writetable(table(h.x.',h.r.','VariableNames',{'x_nm','radius_nm'}),'holes.csv');
+figure('Color','w','Position',[100 100 1000 220]); t = linspace(0,2*pi,60); fill([-1 1 1 -1]*(h.x(end)+300),[-1 -1 1 1]*0.6*a,[0.7 0.8 0.95]); hold on; for i = 1:numel(h.x), fill(h.x(i)+h.r(i)*cos(t),h.r(i)*sin(t),'w'); end, axis equal tight; xlabel('x (nm)'); ylabel('y (nm)'); title('nanobeam cavity'); saveas(gcf,'example.png'); fprintf('%d holes, beam length %.2f um\n',numel(h.x),2*h.x(end)/1000);
